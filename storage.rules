@@ -1,0 +1,36 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    // Rules for card photos (supports both legacy and new naming conventions)
+    match /cards/{cardId}/{fileName} {
+      // Allow read if the corresponding card is paid
+      allow read: if firestore.get(/databases/(default)/documents/cards/$(cardId)).data.paid == true;
+      
+      // Allow write for image uploads with enhanced validation
+      allow write: if 
+        // File size limit (5MB)
+        request.resource.size < 5 * 1024 * 1024 
+        // Content type validation
+        && request.resource.contentType.matches('image/(jpeg|jpg|png|webp)')
+        // Filename validation (photo.ext or photo_timestamp.ext)
+        && (fileName.matches('photo\\.(jpg|jpeg|png|webp)') || fileName.matches('photo_[0-9]+\\.(jpg|jpeg|png|webp)'))
+        // Metadata validation
+        && request.resource.metadata != null
+        && request.resource.metadata.keys().hasAll(['cardId']);
+      
+      // Allow delete for cleanup operations
+      allow delete: if true;
+    }
+    
+    // Rules for template assets (read-only)
+    match /templates/{templateId}/{fileName} {
+      allow read: if true;
+      allow write: if false;
+    }
+    
+    // Deny access to all other paths
+    match /{allPaths=**} {
+      allow read, write: if false;
+    }
+  }
+}

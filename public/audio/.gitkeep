@@ -1,0 +1,6 @@
+# Audio Files Directory
+
+This directory should contain:
+- happy-birthday.mp3: A royalty-free birthday song for the card viewing experience
+
+Note: The audio file is optional. If not present, the audio player will show but won't play anything.
